@@ -1,0 +1,53 @@
+name: Build, Test, Pack, and Push
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      package_version:
+        description: "NuGet package version (e.g., 0.0.4)"
+        required: false
+        default: "0.0.0"
+      publish:
+        description: "Pack and push to NuGet"
+        type: boolean
+        required: false
+        default: false
+
+jobs:
+  build-test-pack-push:
+    runs-on: ubuntu-latest
+
+    env:
+      NUGET_SOURCE: https://api.nuget.org/v3/index.json
+      PACKAGE_VERSION: ${{ github.event.inputs.package_version }}
+      PUBLISH: ${{ github.event.inputs.publish }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore
+        run: dotnet restore src/SystemClock.sln
+
+      - name: Build
+        run: dotnet build src/SystemClock.sln --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test src/SystemClock.sln --configuration Release --no-build
+
+      - name: Pack
+        if: env.PUBLISH == 'true'
+        run: dotnet pack src/SystemClock/SystemClock.csproj --configuration Release --no-build --output ./artifacts /p:PackageVersion=${{ env.PACKAGE_VERSION }}
+
+      - name: Push
+        if: env.PUBLISH == 'true'
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: dotnet nuget push "./artifacts/*.nupkg" --api-key "$NUGET_API_KEY" --source "$NUGET_SOURCE" --skip-duplicate
