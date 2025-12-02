@@ -31,11 +31,11 @@ namespace SystemClock
         }
 
         /// <summary>
-        /// Resets <see cref="Clock"/> to return the current <see cref="System.DateTimeOffset.Now"/>.
+        /// Resets <see cref="Clock"/> to return the current <see cref="System.DateTime.Now"/>.
         /// </summary>
         public static void Reset()
         {
-            NowProvider.Value = () => DateTime.Now;
+            NowProvider.Value = null;
         }
     }
 }
