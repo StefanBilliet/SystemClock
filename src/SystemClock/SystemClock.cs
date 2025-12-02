@@ -1,37 +1,26 @@
 using System;
-using System.Linq;
 using System.Threading;
 
 namespace SystemClock
 {
     public static class Clock
     {
-        private static readonly AsyncLocal<Func<DateTime>> NowProvider = new();
+        private static readonly AsyncLocal<Func<DateTimeOffset>> NowProvider = new();
 
-        /// <inheritdoc cref="System.DateTime.Today"/>
-        public static DateTime Today => Now.Date;
+        public static DateTimeOffset Now => NowProvider.Value?.Invoke() ?? DateTimeOffset.Now;
 
-        /// <inheritdoc cref="System.DateTime.Now"/>
-        public static DateTime Now => NowProvider.Value?.Invoke() ?? DateTime.Now;
-
-        /// <inheritdoc cref="System.DateTime.UtcNow"/>
-        public static DateTime UtcNow => Now.ToUniversalTime();
+        public static DateTimeOffset UtcNow => Now.ToUniversalTime();
         
         /// <summary>
         /// Sets a fixed (deterministic) time for the current thread to return by <see cref="Clock"/>.
         /// </summary>
-        public static void Set(DateTime time)
+        public static void Set(DateTimeOffset time)
         {
-            if (new[] {DateTimeKind.Local, DateTimeKind.Unspecified}.All(kind => kind != time.Kind))
-            {
-                time = time.ToLocalTime();
-            }
-
             NowProvider.Value = () => time;
         }
 
         /// <summary>
-        /// Resets <see cref="Clock"/> to return the current <see cref="System.DateTime.Now"/>.
+        /// Resets <see cref="Clock"/> to return the current <see cref="System.DateTimeOffset.Now"/>.
         /// </summary>
         public static void Reset()
         {
